@@ -10,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.tecsup.clima.service.DatoInvalidoException;
 import com.tecsup.clima.service.RecursoNoEncontradoException;
@@ -20,6 +21,20 @@ import com.tecsup.clima.service.RecursoNoEncontradoException;
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    /**
+     * Los ResponseStatusException (p. ej. login con credenciales incorrectas) usaban el JSON
+     * por defecto de Spring, que oculta el motivo: la app solo recibia "Unauthorized".
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> estado(ResponseStatusException error) {
+        HttpStatus status = HttpStatus.resolve(error.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+        String mensaje = error.getReason() != null ? error.getReason() : status.getReasonPhrase();
+        return construir(status, mensaje);
+    }
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<Map<String, Object>> noEncontrado(RecursoNoEncontradoException error) {

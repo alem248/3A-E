@@ -2,6 +2,9 @@ package com.tecsup.clima.persistence;
 
 import java.time.OffsetDateTime;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -52,8 +55,14 @@ public class NoticiaEntity {
     @Column(name = "fecha_creacion", nullable = false)
     private OffsetDateTime fechaCreacion;
 
-    /** Foto opcional de la noticia (JPG, PNG o WEBP, maximo 2 MB). */
-    @Column(name = "imagen", length = 2097152)
+    /**
+     * Foto opcional de la noticia (JPG, PNG o WEBP, maximo 2 MB; el limite lo aplica el
+     * controlador). Sin tipo explicito Hibernate generaba "blob", que H2 en modo PostgreSQL
+     * (perfil dev) rechaza: la aplicacion no arrancaba con una base nueva. "bytea" es nativo
+     * en PostgreSQL y alias de BINARY VARYING en H2.
+     */
+    @JdbcTypeCode(SqlTypes.VARBINARY)
+    @Column(name = "imagen", columnDefinition = "bytea")
     private byte[] imagen;
 
     @Column(name = "imagen_tipo", length = 40)

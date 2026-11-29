@@ -26,6 +26,7 @@ import com.tecsup.clima.persistence.RolEntity;
 import com.tecsup.clima.persistence.RolRepository;
 import com.tecsup.clima.persistence.UbicacionUsuarioEntity;
 import com.tecsup.clima.service.DepartamentoResolver;
+import com.tecsup.clima.persistence.UbicacionFavoritaRepository;
 import com.tecsup.clima.persistence.UbicacionUsuarioRepository;
 import com.tecsup.clima.persistence.UsuarioEntity;
 import com.tecsup.clima.persistence.UsuarioRepository;
@@ -61,6 +62,9 @@ public class AdminUsuariosController {
 
     @Autowired
     private ZonasTermicasService zonasService;
+
+    @Autowired
+    private UbicacionFavoritaRepository favoritaRepository;
 
     public AdminUsuariosController(UsuarioRepository usuarioRepository,
                                    RolRepository rolRepository,
@@ -151,6 +155,11 @@ public class AdminUsuariosController {
         }
 
         UsuarioEntity usuario = encontrado.get();
+        boolean dejaDeSerAdmin = ROL_ADMIN.equals(usuario.getRol().getNombre())
+            && !ROL_ADMIN.equals(rol.get().getNombre());
+        if (dejaDeSerAdmin && contarAdministradores() <= 1) {
+            return error(400, "No se puede quitar el rol al último administrador.");
+        }
         if (solicitud.nombres() != null && !solicitud.nombres().isBlank()) {
             usuario.setNombres(solicitud.nombres().trim());
         }
@@ -168,13 +177,12 @@ public class AdminUsuariosController {
         }
         UsuarioEntity usuario = encontrado.get();
         boolean esAdmin = ROL_ADMIN.equals(usuario.getRol().getNombre());
-        long administradores = usuarioRepository.findAll().stream()
-            .filter(u -> ROL_ADMIN.equals(u.getRol().getNombre()))
-            .count();
-        if (esAdmin && administradores <= 1) {
+        if (esAdmin && contarAdministradores() <= 1) {
             return error(400, "No se puede eliminar al último administrador.");
         }
 
+        // Las favoritas tienen FK al usuario: se borran antes para no romper la eliminacion.
+        favoritaRepository.deleteAll(favoritaRepository.findByUsuarioOrderByIdAsc(usuario));
         historialRepository.deleteAll(historialRepository.findByUsuarioOrderByIdDesc(usuario));
         ubicacionRepository.deleteAll(ubicacionRepository.findByUsuarioOrderByIdDesc(usuario));
         preferenciaRepository.deleteAll(preferenciaRepository.findByUsuario(usuario));
@@ -292,6 +300,12 @@ public class AdminUsuariosController {
         } catch (IllegalStateException fallo) {
             return error(422, fallo.getMessage());
         }
+    }
+
+    private long contarAdministradores() {
+        return usuarioRepository.findAll().stream()
+            .filter(u -> ROL_ADMIN.equals(u.getRol().getNombre()))
+            .count();
     }
 
     private String nombreZona(UbicacionUsuarioEntity registro) {

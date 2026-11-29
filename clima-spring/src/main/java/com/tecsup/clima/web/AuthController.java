@@ -14,8 +14,10 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -138,7 +140,41 @@ public class AuthController {
                 });
     }
 
+    /** Token de Firebase Cloud Messaging del dispositivo con la sesion abierta. */
+    public record FcmTokenRequest(@NotBlank @Size(max = 4096) String token) {
+    }
+
+    /**
+     * Asocia el token FCM del dispositivo a la cuenta de la sesion. El cliente nunca
+     * indica un id de usuario: se toma de la sesion para no poder registrar tokens
+     * en cuentas ajenas. La ruta exige sesion en SeguridadConfig.
+     */
+    @PutMapping("/yo/fcm-token")
+    public ResponseEntity<Void> registrarFcmToken(@Valid @RequestBody FcmTokenRequest solicitud,
+                                                  Authentication autenticacion) {
+        UsuarioEntity usuario = usuarioRepository.findByEmail(autenticacion.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Cuenta no encontrada."));
+        usuario.setFcmToken(solicitud.token().trim());
+        usuarioRepository.save(usuario);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Desvincula el token FCM, por ejemplo al cerrar sesion en el dispositivo. */
+    @DeleteMapping("/yo/fcm-token")
+    public ResponseEntity<Void> eliminarFcmToken(Authentication autenticacion) {
+        usuarioRepository.findByEmail(autenticacion.getName()).ifPresent(usuario -> {
+            usuario.setFcmToken(null);
+            usuarioRepository.save(usuario);
+        });
+        return ResponseEntity.noContent().build();
+    }
+
     private void guardarSesion(Authentication autenticacion, HttpServletRequest request, HttpServletResponse response) {
+        // El login se hace a mano (sin formLogin), asi que la proteccion de fijacion de
+        // sesion de Spring no se aplica sola: se renueva el id si ya habia una sesion.
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();
         contexto.setAuthentication(autenticacion);
         SecurityContextHolder.setContext(contexto);

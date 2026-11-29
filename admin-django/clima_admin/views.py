@@ -71,7 +71,8 @@ def zone_history(request, zone_id):
             date.fromisoformat(end)
         if start and end and start > end:
             return JsonResponse({"error": "El rango de fechas no es válido."}, status=400)
-        payload = get_climate_api().history(zone_id, start, end)
+        payload = get_climate_api().history(zone_id, start, end,
+                                            cookie=request.headers.get("Cookie", ""))
         points = payload["puntos"]
         if len(points) > 5000:
             return JsonResponse({"error": "El rango excede el máximo de 5000 lecturas."}, status=422)
@@ -93,7 +94,7 @@ def zone_trend(request, zone_id):
     if not _ZONE_ID.fullmatch(zone_id):
         return JsonResponse({"error": "Identificador de zona inválido."}, status=400)
     try:
-        payload = get_climate_api().trend(zone_id)
+        payload = get_climate_api().trend(zone_id, cookie=request.headers.get("Cookie", ""))
         points = payload["puntos"]
         pattern = worsening_trend(payload, min_variation=request.session.get(
             "trend_threshold", settings.CLIMATE_TREND_MIN_VARIATION))
