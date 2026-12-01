@@ -31,6 +31,31 @@ public class ZonaVulnerableEntity {
     @Column(name = "poligono", length = 2000)
     private String poligono;
 
+    @Column(name = "nombre", length = 120)
+    private String nombre;
+
+    @Column(name = "departamento", length = 80)
+    private String departamento;
+
+    @Column(name = "prioritaria", nullable = false, columnDefinition = "boolean default false")
+    private boolean prioritaria = false;
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public String getDepartamento() {
+        return departamento;
+    }
+
+    public void setDepartamento(String departamento) {
+        this.departamento = departamento;
+    }
+
     public Integer getId() {
         return id;
     }
@@ -53,5 +78,13 @@ public class ZonaVulnerableEntity {
 
     public void setPoligono(String poligono) {
         this.poligono = poligono;
+    }
+
+    public boolean isPrioritaria() {
+        return prioritaria;
+    }
+
+    public void setPrioritaria(boolean prioritaria) {
+        this.prioritaria = prioritaria;
     }
 }

@@ -27,6 +27,8 @@ TEMPLATES = [{
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "clima_admin.context_processors.spring_web_url",
+        "clima_admin.context_processors.nav_sidebar",
     ]},
 }]
 DATABASES = {"default": {
@@ -48,11 +50,15 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+SPRING_WEB_URL = os.environ.get("SPRING_WEB_URL", "http://localhost:8081").rstrip("/")
 JAVA_API_BASE_URL = os.environ.get("JAVA_API_BASE_URL", "http://localhost:8081").rstrip("/")
 CLIMATE_MAIN_PANEL_URL = os.environ.get("CLIMATE_MAIN_PANEL_URL", JAVA_API_BASE_URL + "/")
 JAVA_API_TIMEOUT_SECONDS = float(os.environ.get("JAVA_API_TIMEOUT_SECONDS", "5"))
 JAVA_API_HISTORY_PATH = os.environ.get(
     "JAVA_API_HISTORY_PATH", "/api/v1/admin/zonas/{zone_id}/historial"
+)
+JAVA_API_TREND_HISTORY_PATH = os.environ.get(
+    "JAVA_API_TREND_HISTORY_PATH", "/api/v1/admin/zonas/{zone_id}/ultimas-lecturas"
 )
 CLIMATE_TREND_MIN_VARIATION = float(os.environ.get("CLIMATE_TREND_MIN_VARIATION", "0.5"))
 if not SECRET_KEY and not DEBUG:

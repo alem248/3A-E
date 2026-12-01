@@ -18,3 +18,5 @@ html[data-theme="dark"] .panel-logout-notice{border-color:#80672c;background:#3b
 .panel-login-form,.panel-login-field,.panel-role-picker{width:100%;min-width:0}
 .panel-role-option,.panel-login-submit{width:100%;box-sizing:border-box}
 .panel-login-field input{display:block;width:100%;max-width:100%;min-width:0;height:44px;min-height:44px;box-sizing:border-box}
+
+#header{height:72px!important}.custom-sidebar{top:72px!important}.global-actions{top:22px!important}.admin-brand{font-size:19px!important;letter-spacing:.2px}.admin-brand-mark{width:36px!important;height:36px!important}
